@@ -1,0 +1,34 @@
+name: Test gateway
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gateway
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: gateway_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U gateway -d gateway_test" --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm}
+      - run: python -m venv .venv && .venv/bin/pip install -r requirements.lock
+      - run: npm ci
+      - run: .venv/bin/pytest -q
+      - run: .venv/bin/pytest -q
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://gateway:test-only-password@localhost:5432/gateway_test
+      - run: npm test && npm run typecheck && npm run test:sdk && npm run test:e2e
+      - run: docker compose config --quiet && docker build -t universal-ai-gateway:ci .
+        env:
+          POSTGRES_PASSWORD: test-only-password
+          ENCRYPTION_KEY: test-only-config-validation
+          DOMAIN: gateway.example.com

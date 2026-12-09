@@ -1,0 +1,11 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+[project]
+name = "universal-ai-gateway-client"
+version = "0.1.0"
+description = "Small synchronous client for Universal AI Gateway"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.28,<1"]
+[tool.setuptools]
+py-modules = ["uag_client"]

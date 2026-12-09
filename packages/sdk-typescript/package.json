@@ -1,0 +1,9 @@
+{
+  "name": "@universal-ai-gateway/client",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {"build": "tsc index.ts --outDir dist --declaration --strict --target ES2022 --module nodenext --moduleResolution nodenext"}
+}
