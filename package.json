@@ -1,0 +1,18 @@
+{
+  "name": "universal-ai-gateway-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/frontend.test.mjs",
+    "test:e2e": "node tests/browser.mjs",
+    "format": "prettier --write apps/web/*.{js,mjs,css,html} packages/sdk-typescript/*.ts",
+    "typecheck": "tsc --noEmit --strict --target ES2022 --module nodenext --moduleResolution nodenext packages/sdk-typescript/index.ts",
+    "test:sdk": "npm --prefix packages/sdk-typescript run build && node --test tests/sdk.test.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "^143.0.4",
+    "playwright-core": "^1.57.0",
+    "prettier": "^3.7.4",
+    "typescript": "^5.9.3"
+  }
+}

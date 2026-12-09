@@ -1,0 +1,57 @@
+x-app: &app
+  build: .
+  image: universal-ai-gateway:local
+  environment: &environment
+    DATABASE_URL: postgresql+psycopg://gateway:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@db:5432/gateway
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY}
+    APP_URL: https://${DOMAIN:?Set DOMAIN}
+    SECURE_COOKIES: 'true'
+    REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
+    PROVIDER_HOSTS: ${PROVIDER_HOSTS:-api.openai.com}
+    RETENTION_DAYS: ${RETENTION_DAYS:-90}
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gateway
+      POSTGRES_DB: gateway
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [database:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U gateway -d gateway']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+  migrate:
+    <<: *app
+    command: ['alembic', 'upgrade', 'head']
+    depends_on:
+      db: {condition: service_healthy}
+    healthcheck: {disable: true}
+  api:
+    <<: *app
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    restart: unless-stopped
+  proxy:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+volumes:
+  database:
+  caddy_data:
+  caddy_config:
